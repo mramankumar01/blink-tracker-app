@@ -1,0 +1,26 @@
+# Python virtual environment
+env/
+
+# PyInstaller build artifacts
+build/
+dist/
+release/
+*.spec
+
+# Blink data (personal logs)
+blink_log.csv
+
+# MediaPipe model (large file, auto-downloaded on first run)
+face_landmarker.task
+
+# Google credentials (NEVER commit this)
+credentials.json
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# OS files
+.DS_Store
+Thumbs.db
