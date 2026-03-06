@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Blink Tracker — Eye Health Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:        #080c10;
+    --surface:   #0d1318;
+    --border:    #1a2530;
+    --cyan:      #64dfdf;
+    --green:     #00ff99;
+    --amber:     #fbbf24;
+    --red:       #f87171;
+    --blue:      #93c5fd;
+    --text:      #d1dde8;
+    --muted:     #4a6070;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── animated grid background ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(100,223,223,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(100,223,223,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── scanline overlay ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 60px 32px 80px;
+  }
+
+  /* ── header ── */
+  header {
+    margin-bottom: 56px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .eyecon {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 16px;
+    filter: drop-shadow(0 0 20px rgba(100,223,223,0.6));
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { filter: drop-shadow(0 0 16px rgba(100,223,223,0.5)); }
+    50%       { filter: drop-shadow(0 0 32px rgba(100,223,223,0.9)); }
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 400;
+    color: #fff;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--cyan);
+  }
+
+  .subtitle {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ── section titles ── */
+  h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.4rem;
+    font-weight: 400;
+    color: #fff;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  h2::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  section {
+    margin-bottom: 48px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  section:nth-child(2) { animation-delay: 0.1s; }
+  section:nth-child(3) { animation-delay: 0.2s; }
+  section:nth-child(4) { animation-delay: 0.3s; }
+  section:nth-child(5) { animation-delay: 0.4s; }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── blink rate scale ── */
+  .rate-scale {
+    display: grid;
+    gap: 10px;
+  }
+
+  .rate-row {
+    display: grid;
+    grid-template-columns: 110px 1fr auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    transition: border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .rate-row::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+
+  .rate-row.danger  { border-color: rgba(248,113,113,0.3); }
+  .rate-row.danger::before  { background: var(--red); }
+  .rate-row.warning { border-color: rgba(251,191,36,0.3); }
+  .rate-row.warning::before { background: var(--amber); }
+  .rate-row.good    { border-color: rgba(0,255,153,0.3); }
+  .rate-row.good::before    { background: var(--green); }
+  .rate-row.info    { border-color: rgba(147,197,253,0.3); }
+  .rate-row.info::before    { background: var(--blue); }
+
+  .rate-label {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .rate-row.danger  .rate-label { color: var(--red); }
+  .rate-row.warning .rate-label { color: var(--amber); }
+  .rate-row.good    .rate-label { color: var(--green); }
+  .rate-row.info    .rate-label { color: var(--blue); }
+
+  .rate-desc {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .rate-range {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    font-weight: 500;
+  }
+
+  /* ── info cards ── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .card:hover {
+    border-color: rgba(100,223,223,0.3);
+    transform: translateY(-2px);
+  }
+
+  .card-icon { font-size: 24px; margin-bottom: 10px; display: block; }
+  .card-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--cyan);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+  .card-body {
+    font-size: 13px;
+    color: #8a9faf;
+    line-height: 1.6;
+  }
+
+  /* ── tip list ── */
+  .tips {
+    display: grid;
+    gap: 12px;
+  }
+
+  .tip {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+
+  .tip-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.5rem;
+    color: var(--cyan);
+    opacity: 0.4;
+    line-height: 1;
+    min-width: 28px;
+  }
+
+  .tip-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.65;
+  }
+
+  .tip-text strong {
+    color: #fff;
+    font-weight: 500;
+  }
+
+  /* ── highlight box ── */
+  .highlight {
+    background: linear-gradient(135deg, rgba(0,255,153,0.06), rgba(100,223,223,0.06));
+    border: 1px solid rgba(0,255,153,0.2);
+    border-radius: 10px;
+    padding: 20px 24px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #b0c8b8;
+  }
+
+  .highlight strong {
+    color: var(--green);
+    font-weight: 500;
+  }
+
+  /* ── key badge ── */
+  kbd {
+    display: inline-block;
+    background: #1a2530;
+    border: 1px solid #2a3a4a;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--cyan);
+  }
+
+  /* ── footer ── */
+  footer {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <span class="eyecon">👁</span>
+    <h1>The Science of<br><em>Blinking</em></h1>
+    <p class="subtitle">Eye Health Guide · Blink Tracker</p>
+  </header>
+
+  <!-- Blink Rate Scale -->
+  <section>
+    <h2>Blink Rate Reference</h2>
+    <div class="rate-scale">
+      <div class="rate-row danger">
+        <span class="rate-label">⚠ Very Low</span>
+        <span class="rate-desc">Severe dry eye risk. Eyes starved of lubrication. Take a break immediately.</span>
+        <span class="rate-range">&lt; 8 / min</span>
+      </div>
+      <div class="rate-row warning">
+        <span class="rate-label">↓ Below Normal</span>
+        <span class="rate-desc">Mild digital eye strain zone. Common during focused screen work.</span>
+        <span class="rate-range">8 – 14 / min</span>
+      </div>
+      <div class="rate-row good">
+        <span class="rate-label">✓ Optimal</span>
+        <span class="rate-desc">Natural resting blink rate. Eyes are well lubricated and healthy.</span>
+        <span class="rate-range">15 – 20 / min</span>
+      </div>
+      <div class="rate-row info">
+        <span class="rate-label">↑ Elevated</span>
+        <span class="rate-desc">May indicate irritation, dryness compensating, stress, or allergies.</span>
+        <span class="rate-range">&gt; 25 / min</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why it matters -->
+  <section>
+    <h2>Why Blinking Matters</h2>
+    <div class="cards">
+      <div class="card">
+        <span class="card-icon">💧</span>
+        <div class="card-title">Lubrication</div>
+        <div class="card-body">Each blink spreads a fresh tear film across the eye surface, preventing dryness and irritation.</div>
+      </div>
+      <div class="card">
+        <span class="card-icon">🧹</span>
+        <div class="card-title">Debris Clearance</div>
+        <div class="card-body">Blinking sweeps dust, allergens, and micro-particles away from the cornea continuously.</div>
+      </div>
+      <div class="card">
+        <span class="card-icon">🫀</span>
+        <div class="card-title">Oxygen Supply</div>
+        <div class="card-body">The cornea has no blood vessels — it depends entirely on tear film oxygen delivered by blinking.</div>
+      </div>
+      <div class="card">
+        <span class="card-icon">🧠</span>
+        <div class="card-title">Mental Reset</div>
+        <div class="card-body">Blinking provides micro-moments of visual rest that help the brain process and consolidate information.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen effect -->
+  <section>
+    <h2>Screens &amp; Blink Rate</h2>
+    <div class="highlight">
+      When staring at a screen, your blink rate can silently drop to as low as
+      <strong>3–5 blinks per minute</strong> — less than a third of normal — without you
+      noticing. Over hours of work this causes <strong>Computer Vision Syndrome</strong>:
+      dry, burning, itchy eyes, blurred vision, and headaches. It affects an estimated
+      <strong>50–90% of computer users</strong> who work more than a few hours a day.
+    </div>
+  </section>
+
+  <!-- Tips -->
+  <section>
+    <h2>How to Improve</h2>
+    <div class="tips">
+      <div class="tip">
+        <span class="tip-num">1</span>
+        <span class="tip-text">
+          <strong>20-20-20 Rule</strong> — Every 20 minutes, look at something
+          20 feet away for 20 seconds. Your blink rate naturally recovers during this break.
+        </span>
+      </div>
+      <div class="tip">
+        <span class="tip-num">2</span>
+        <span class="tip-text">
+          <strong>Conscious blinking</strong> — If your tracker shows under 10/min,
+          do 10 slow, deliberate blinks right now. It immediately re-lubricates the eye.
+        </span>
+      </div>
+      <div class="tip">
+        <span class="tip-num">3</span>
+        <span class="tip-text">
+          <strong>Screen position</strong> — Position your monitor slightly below eye level.
+          Looking slightly downward reduces the exposed eye surface area, slowing tear evaporation.
+        </span>
+      </div>
+      <div class="tip">
+        <span class="tip-num">4</span>
+        <span class="tip-text">
+          <strong>Lubricating eye drops</strong> — Preservative-free artificial tears used 2–3 times
+          a day during heavy screen work can offset low blink rate effects.
+        </span>
+      </div>
+      <div class="tip">
+        <span class="tip-num">5</span>
+        <span class="tip-text">
+          <strong>Use your CSV data</strong> — Open <kbd>blink_log.csv</kbd> in Excel and chart
+          your blinks/min over time. Patterns reveal when you're most at risk — often right
+          after lunch or during video calls.
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Blink Tracker · Press <kbd>I</kbd> in the app to open this guide · Close this tab to return
+  </footer>
+
+</div>
+</body>
+</html>

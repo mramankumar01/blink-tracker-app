@@ -17,6 +17,9 @@ import datetime
 import sys
 import os
 from collections import deque
+import webbrowser
+import tempfile
+import shutil
 
 # ─── Configuration ────────────────────────────────────────────────────────────
 
@@ -55,6 +58,25 @@ def ensure_model():
         print(f"Downloading face landmarker model (~1.7 MB)...")
         urllib.request.urlretrieve(MODEL_URL, MODEL_PATH)
         print("✓ Model downloaded.")
+
+
+# ─── Info Page ────────────────────────────────────────────────────────────────
+
+def open_info_page():
+    """Open the blink health info page in the default browser."""
+    # Look for info.html next to the .exe / script first
+    local_path = os.path.join(_app_dir(), "info.html")
+    bundled_path = os.path.join(_base_dir(), "info.html")
+
+    if os.path.exists(local_path):
+        webbrowser.open(f"file:///{local_path.replace(chr(92), '/')}")
+    elif os.path.exists(bundled_path):
+        # Copy bundled file to a temp location so browser can open it
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".html")
+        shutil.copy(bundled_path, tmp.name)
+        webbrowser.open(f"file:///{tmp.name.replace(chr(92), '/')}")
+    else:
+        print("⚠  info.html not found.")
 
 # ─── EAR Calculation ─────────────────────────────────────────────────────────
 
@@ -195,6 +217,9 @@ def draw_overlay(frame, tracker, ear):
 
     cv2.putText(frame, "CSV ON", (w - 100, 25),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 200, 100), 1, cv2.LINE_AA)
+    # Info button hint bottom-right
+    cv2.putText(frame, "I = info", (w - 100, 45),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.4, (100, 220, 255), 1, cv2.LINE_AA)
     return frame
 
 # ─── Main ─────────────────────────────────────────────────────────────────────
@@ -274,6 +299,9 @@ def main():
                 print("Window hidden — tracking in background. Press Ctrl+C to stop.")
         elif key == ord('l'):
             tracker._do_log()
+        elif key == ord('i'):
+            open_info_page()
+            print("Opening eye health info page...")
 
     cap.release()
     cv2.destroyAllWindows()
